@@ -47,6 +47,7 @@ local config = {
     resume_threshold = 10,
     resume_end_threshold = 15,
     resume_end_percent = 95,
+    resume_end_max_remaining = 300,
     resume_skip_playlist = false,
     resume_timeout = 10,
     resume_timeout_action = "resume",
@@ -940,6 +941,23 @@ local function record_history(entry)
     return storage.append(entry)
 end
 
+local function is_past_resume_end(pos, duration)
+    local dur = tonumber(duration)
+    local p = tonumber(pos) or 0
+    if not dur or dur <= 0 then return false end
+    local remaining = dur - p
+    if remaining < config.resume_end_threshold then
+        return true
+    end
+    local percent = (p / dur) * 100
+    if percent >= config.resume_end_percent then
+        if config.resume_end_max_remaining <= 0 or remaining <= config.resume_end_max_remaining then
+            return true
+        end
+    end
+    return false
+end
+
 local function play_history_item(item, direct_resume)
     if not item or not item.path then return end
 
@@ -959,12 +977,8 @@ local function play_history_item(item, direct_resume)
     local start_pos = math.max(0, pos - config.resume_offset)
 
     -- skip resume and start fresh if near the end or past completion threshold
-    if item.duration and item.duration > 0 then
-        local remaining = item.duration - start_pos
-        local percent = (start_pos / item.duration) * 100
-        if remaining < config.resume_end_threshold or percent >= config.resume_end_percent then
-            start_pos = 0
-        end
+    if is_past_resume_end(start_pos, item.duration) then
+        start_pos = 0
     end
 
     mp.set_property("force-media-title", "")
@@ -1240,13 +1254,8 @@ function resume_prompter.check(path, cached_entry)
     local pos = tonumber(entry.pos) or 0
     if pos < config.resume_threshold then return end
 
-    local duration = tonumber(entry.duration) or 0
-    if duration > 0 then
-        local remaining = duration - pos
-        local percent = (pos / duration) * 100
-        if remaining < config.resume_end_threshold or percent >= config.resume_end_percent then
-            return
-        end
+    if is_past_resume_end(pos, entry.duration) then
+        return
     end
 
     local current_pos = mp.get_property_number("time-pos", 0)
