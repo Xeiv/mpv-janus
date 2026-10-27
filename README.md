@@ -174,6 +174,7 @@ Adjust options in `~/.config/mpv/script-opts/janus.conf`:
 | `resume_threshold` | `10` | Minimum saved seconds required before prompting to resume |
 | `resume_end_threshold` | `15` | Seconds from end of file to consider video completed |
 | `resume_end_percent` | `95` | Percent watched to consider video completed |
+| `resume_end_max_remaining` | `300` | Max remaining seconds for percent completion to apply |
 | `resume_skip_playlist` | `no` | Skip resume prompt when playlist auto-advances |
 | `resume_timeout` | `10` | Seconds before auto-resuming (set `0` to wait indefinitely) |
 | `resume_timeout_action` | `resume` | Action on timeout: `"resume"` or `"beginning"` |
